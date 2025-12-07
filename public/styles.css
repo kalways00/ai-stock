@@ -536,8 +536,11 @@ h1 {
   border-color: #667eea;
 }
 
-#stockChart {
-  max-height: 500px;
+.chart-container {
+  width: 100%;
+  height: 400px;
+  border-radius: 8px;
+  overflow: hidden;
 }
 
 .analysis-header {

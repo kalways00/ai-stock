@@ -136,15 +136,7 @@
           <div class="tab-content-wrapper">
             <!-- 차트 탭 -->
             <div id="chartTab" class="tab-content active">
-              <div class="chart-controls">
-                <button class="chart-btn active" data-period="D">일간</button>
-                <button class="chart-btn" data-period="W">주간</button>
-                <button class="chart-btn" data-period="M">월간</button>
-                <button id="resetZoomBtn" class="chart-btn reset-btn">
-                  🔍 리셋
-                </button>
-              </div>
-              <canvas id="stockChart"></canvas>
+              <div id="stockChart" class="chart-container"></div>
             </div>
 
             <!-- AI 분석 탭 -->
@@ -175,11 +167,7 @@
       </main>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial"></script>
-    <script src="https://cdn.jsdelivr.net/npm/luxon"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon"></script>
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

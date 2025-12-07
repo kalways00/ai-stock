@@ -1,5 +1,6 @@
 // 전역 변수
 let chart = null;
+let candlestickSeries = null;
 let currentStocks = [];
 let activeStock = null;
 
@@ -29,27 +30,6 @@ document.querySelectorAll('.content-tab').forEach(tab => {
     const targetTab = e.target.dataset.tab;
     switchTab(targetTab);
   });
-});
-
-// 차트 버튼 이벤트
-document.querySelectorAll('.chart-btn').forEach(btn => {
-  btn.addEventListener('click', (e) => {
-    // 리셋 버튼이 아닌 경우에만 활성화 상태 변경
-    if (!e.target.id || e.target.id !== 'resetZoomBtn') {
-      document.querySelectorAll('.chart-btn').forEach(b => b.classList.remove('active'));
-      e.target.classList.add('active');
-      if (activeStock) {
-        loadChartData(activeStock.name, e.target.dataset.period);
-      }
-    }
-  });
-});
-
-// 줌 리셋 버튼 이벤트
-document.getElementById('resetZoomBtn').addEventListener('click', () => {
-  if (chart) {
-    chart.resetZoom();
-  }
 });
 
 // 탭 전환 함수
@@ -201,127 +181,122 @@ async function loadChartData(code, period = 'D') {
   }
 }
 
-// 차트 렌더링 (캔들스틱)
+// 차트 렌더링 (Lightweight Charts 캔들스틱)
 function renderChart(data) {
-  const ctx = document.getElementById('stockChart').getContext('2d');
+  const chartContainer = document.getElementById('stockChart');
 
+  // 기존 차트 제거
   if (chart) {
-    chart.destroy();
+    chart.remove();
+    chart = null;
   }
+  chartContainer.innerHTML = '';
 
   // OHLC 데이터를 날짜 형식으로 변환 (유효한 데이터만 필터링)
   const validData = data.ohlc.filter(item => {
-    // 0값이거나 유효하지 않은 데이터 제외
     return item.o > 0 && item.h > 0 && item.l > 0 && item.c > 0;
   });
 
-  // 인덱스 기반으로 변환하고 라벨 생성
-  const candlestickData = validData.map((item, index) => {
+  // Lightweight Charts 데이터 형식으로 변환
+  const candlestickData = validData.map(item => {
+    const dateStr = item.x;
+    const year = parseInt(dateStr.slice(0, 4));
+    const month = parseInt(dateStr.slice(4, 6));
+    const day = parseInt(dateStr.slice(6, 8));
+    const time = new Date(year, month - 1, day).getTime() / 1000;
+
     return {
-      x: index, // 인덱스 사용
-      o: item.o,
-      h: item.h,
-      l: item.l,
-      c: item.c
+      time: time,
+      open: item.o,
+      high: item.h,
+      low: item.l,
+      close: item.c
     };
   });
 
-  // x축 라벨 생성
-  const labels = validData.map(item => {
-    const dateStr = item.x;
-    return `${dateStr.slice(4, 6)}/${dateStr.slice(6, 8)}`;
+  // 차트 생성
+  chart = LightweightCharts.createChart(chartContainer, {
+    width: chartContainer.clientWidth,
+    height: 400,
+    layout: {
+      background: { color: '#ffffff' },
+      textColor: '#333'
+    },
+    grid: {
+      vertLines: { color: '#e0e0e0' },
+      horzLines: { color: '#e0e0e0' }
+    },
+    crosshair: {
+      mode: LightweightCharts.CrosshairMode.Normal
+    },
+    rightPriceScale: {
+      borderColor: '#ccc'
+    },
+    timeScale: {
+      borderColor: '#ccc',
+      timeVisible: false,
+      secondsVisible: false,
+      minBarSpacing: 2
+    },
+    localization: {
+      priceFormatter: price => '₩' + price.toLocaleString()
+    },
+    handleScroll: {
+      mouseWheel: true,
+      pressedMouseMove: true
+    },
+    handleScale: {
+      axisPressedMouseMove: true,
+      mouseWheel: true,
+      pinch: true
+    }
   });
 
-  chart = new Chart(ctx, {
-    type: 'candlestick',
-    data: {
-      labels: labels,
-      datasets: [{
-        label: '주가',
-        data: candlestickData,
-        color: {
-          up: '#ff0000',      // 상승 봉 색상 (순수 빨강)
-          down: '#0000ff',    // 하락 봉 색상 (순수 파랑)
-          unchanged: '#808080' // 보합 봉 색상
-        },
-        borderColor: {
-          up: '#ff0000',
-          down: '#0000ff',
-          unchanged: '#808080'
-        }
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: {
-        intersect: false,
-        mode: 'index'
-      },
-      plugins: {
-        legend: {
-          display: false
-        },
-        tooltip: {
-          callbacks: {
-            title: function(context) {
-              // 인덱스를 날짜로 변환
-              const index = context[0].dataIndex;
-              return labels[index] || '';
-            },
-            label: function(context) {
-              const point = context.raw;
-              const change = point.c - point.o; // 등락
-              const changeRate = point.o !== 0 ? ((change / point.o) * 100).toFixed(2) : '0.00'; // 등락률
-              const changeSymbol = change >= 0 ? '+' : '';
+  // 캔들스틱 시리즈 추가
+  candlestickSeries = chart.addCandlestickSeries({
+    upColor: '#ff0000',
+    downColor: '#0000ff',
+    borderUpColor: '#ff0000',
+    borderDownColor: '#0000ff',
+    wickUpColor: '#ff0000',
+    wickDownColor: '#0000ff'
+  });
 
-              return [
-                `시가: ₩${point.o.toLocaleString()}`,
-                `고가: ₩${point.h.toLocaleString()}`,
-                `저가: ₩${point.l.toLocaleString()}`,
-                `종가: ₩${point.c.toLocaleString()}`,
-                `등락: ${changeSymbol}₩${change.toLocaleString()} (${changeSymbol}${changeRate}%)`
-              ];
-            }
-          }
-        },
-        zoom: {
-          pan: {
-            enabled: true,
-            mode: 'x'
-          },
-          zoom: {
-            wheel: {
-              enabled: true
-            },
-            pinch: {
-              enabled: true
-            },
-            mode: 'x'
-          }
-        }
-      },
-      scales: {
-        x: {
-          type: 'linear',
-          ticks: {
-            maxTicksLimit: 20,
-            callback: function(value) {
-              // 인덱스를 라벨로 변환
-              return labels[Math.floor(value)] || '';
-            }
-          }
-        },
-        y: {
-          ticks: {
-            callback: function(value) {
-              return '₩' + value.toLocaleString();
-            }
-          }
-        }
+  candlestickSeries.setData(candlestickData);
+
+  // 차트 크기 자동 조절
+  chart.timeScale().fitContent();
+
+  // 축소 제한: 전체 데이터만 보이도록 (1년치)
+  const dataLength = candlestickData.length;
+  let isAdjusting = false; // 무한 루프 방지 플래그
+
+  chart.timeScale().subscribeVisibleLogicalRangeChange((logicalRange) => {
+    if (logicalRange && !isAdjusting) {
+      const visibleBars = logicalRange.to - logicalRange.from;
+
+      // 전체 데이터보다 더 많이 축소하려고 하면 제한
+      if (visibleBars > dataLength) {
+        isAdjusting = true;
+        chart.timeScale().setVisibleLogicalRange({
+          from: 0,
+          to: dataLength - 1
+        });
+        // 약간의 지연 후 플래그 해제
+        setTimeout(() => {
+          isAdjusting = false;
+        }, 50);
       }
     }
   });
+
+  // 리사이즈 핸들러
+  const resizeObserver = new ResizeObserver(entries => {
+    if (chart) {
+      chart.applyOptions({ width: chartContainer.clientWidth });
+    }
+  });
+  resizeObserver.observe(chartContainer);
 }
 
 // 탭 추가
@@ -415,7 +390,7 @@ function hideStockInfo() {
   activeStock = null;
   stockTabs.innerHTML = '';
   if (chart) {
-    chart.destroy();
+    chart.remove();
     chart = null;
   }
 }

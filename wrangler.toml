@@ -1,4 +1,4 @@
-name = "ai-playlist"
+name = "ai-stock"
 compatibility_date = "2024-01-01"
 main = "src/index.ts"
 
@@ -12,3 +12,6 @@ binding = "ASSETS"
 
 [vars]
 # Environment variables (add DATA_GO_KR_API_KEY via Cloudflare dashboard or .dev.vars)
+
+[ai]
+binding = "AI"
