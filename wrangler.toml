@@ -15,3 +15,9 @@ binding = "ASSETS"
 
 [ai]
 binding = "AI"
+
+# KV 스토리지 (추천 종목 저장용)
+[[kv_namespaces]]
+binding = "PICKS_KV"
+id = "a94f274405494c84b7b85ec5fb3b9300"
+preview_id = "picks_kv_preview_id"

@@ -319,6 +319,198 @@ h1 {
   margin: 0;
 }
 
+/* 시세 기준 안내 (상단 고정) */
+.price-notice {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%);
+  border: 1px solid #ffc107;
+  border-radius: 10px;
+  padding: 12px 20px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: #856404;
+  text-align: center;
+}
+
+/* 오늘의 추천 종목 (메인 영역) */
+.picks-section {
+  background: white;
+  border-radius: 20px;
+  padding: 40px;
+  box-shadow: 0 10px 40px rgba(102, 126, 234, 0.15);
+  margin-bottom: 30px;
+}
+
+.picks-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.picks-title {
+  font-size: 32px;
+  color: #333;
+  margin-bottom: 10px;
+  font-weight: 800;
+}
+
+.picks-description {
+  font-size: 16px;
+  color: #666;
+}
+
+.picks-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.picks-loading {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px;
+}
+
+.picks-loading p {
+  color: #666;
+  margin-top: 15px;
+}
+
+.picks-empty,
+.picks-error {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px;
+  color: #999;
+}
+
+.pick-card {
+  background: linear-gradient(135deg, #f8f9ff 0%, #fff 100%);
+  border: 2px solid #e8ecf4;
+  border-radius: 16px;
+  padding: 24px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.pick-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.pick-card:hover {
+  border-color: #667eea;
+  transform: translateY(-5px);
+  box-shadow: 0 15px 35px rgba(102, 126, 234, 0.2);
+}
+
+.pick-card:hover::before {
+  opacity: 1;
+}
+
+.pick-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.pick-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #333;
+}
+
+.pick-code {
+  font-size: 13px;
+  color: #888;
+  background: #f0f2f5;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.pick-reason {
+  font-size: 14px;
+  color: #555;
+  line-height: 1.6;
+  padding: 12px;
+  background: linear-gradient(135deg, #667eea10, #764ba210);
+  border-radius: 10px;
+  margin-bottom: 16px;
+  border-left: 3px solid #667eea;
+}
+
+.pick-price-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.pick-price {
+  font-size: 22px;
+  font-weight: 700;
+  color: #333;
+}
+
+.pick-change {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+
+.pick-change.positive {
+  color: #e74c3c;
+  background: #fee;
+}
+
+.pick-change.negative {
+  color: #3498db;
+  background: #e8f4fc;
+}
+
+.pick-view-btn {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.pick-view-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+}
+
+.welcome-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #ddd, transparent);
+  margin: 40px 0;
+}
+
+.features-title {
+  font-size: 24px;
+  color: #333;
+  margin-bottom: 30px;
+  font-weight: 700;
+}
+
 .stock-info {
   background: white;
   border-radius: 15px;

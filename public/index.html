@@ -49,43 +49,27 @@
 
       <!-- 메인 컨텐츠 영역 -->
       <main class="main-content">
+        <!-- 시세 기준 안내 (고정) -->
+        <div class="price-notice">
+          📢 주가 정보는 전일 종가 기준입니다. | ⚠️ 투자 판단의 최종 책임은 투자자 본인에게 있습니다.
+        </div>
+
         <!-- 웰컴 스크린 -->
         <div id="welcomeScreen" class="welcome-screen">
           <div class="welcome-content">
-            <h2 class="welcome-title">📊 주식 정보 분석</h2>
-            <p class="welcome-subtitle">AI 기반 투자 분석 서비스</p>
-
-            <div class="welcome-features">
-              <div class="feature-card">
-                <div class="feature-icon">📈</div>
-                <h3>전일 시세</h3>
-                <p>공공데이터 API 기반 정확한 주식 시세 정보</p>
+            <!-- 오늘의 추천 종목 섹션 -->
+            <div class="picks-section">
+              <div class="picks-header">
+                <h2 class="picks-title">🔍 관심 종목</h2>
               </div>
-
-              <div class="feature-card">
-                <div class="feature-icon">📉</div>
-                <h3>차트 분석</h3>
-                <p>10개월치 데이터로 추세 파악 및 확대/축소 가능</p>
-              </div>
-
-              <div class="feature-card">
-                <div class="feature-icon">🤖</div>
-                <h3>AI 투자 분석</h3>
-                <p>Gemini AI가 제공하는 종목 분석 및 전망</p>
-              </div>
-
-              <div class="feature-card">
-                <div class="feature-icon">🔥</div>
-                <h3>급등 종목</h3>
-                <p>등락률 20% 이상 급등 종목 TOP 5 추천</p>
+              <div id="picksContainer" class="picks-container">
+                <div class="picks-loading">
+                  <div class="spinner"></div>
+                  <p>관심 종목을 불러오는 중...</p>
+                </div>
               </div>
             </div>
 
-            <div class="welcome-guide">
-              <p class="guide-text">
-                👈 왼쪽에서 종목을 검색하거나 급등 종목을 클릭해보세요!
-              </p>
-            </div>
           </div>
         </div>
 

@@ -660,5 +660,73 @@ function displayRecommendedStocks(stocks, containerEl) {
   });
 }
 
+// 오늘의 관심 종목 로드 (메인 영역)
+async function loadPicks() {
+  const picksContainer = document.getElementById('picksContainer');
+
+  try {
+    const response = await fetch('/api/picks');
+
+    if (!response.ok) {
+      throw new Error('관심 종목 조회 실패');
+    }
+
+    const data = await response.json();
+
+    if (data.stocks && data.stocks.length > 0) {
+      displayPicks(data.stocks, picksContainer);
+    } else {
+      picksContainer.innerHTML = `
+        <div class="picks-empty">
+          <p>현재 관심 종목이 없습니다.</p>
+        </div>
+      `;
+    }
+  } catch (err) {
+    console.error('Failed to load picks:', err);
+    picksContainer.innerHTML = `
+      <div class="picks-error">
+        <p>관심 종목을 불러올 수 없습니다.</p>
+      </div>
+    `;
+  }
+}
+
+// 오늘의 관심 종목 표시
+function displayPicks(stocks, containerEl) {
+  containerEl.innerHTML = stocks.map((stock) => {
+    const isPositive = stock.changeRate >= 0;
+    const changeClass = isPositive ? 'positive' : 'negative';
+    const changeSign = isPositive ? '+' : '';
+
+    return `
+      <div class="pick-card" data-stock-name="${stock.name}">
+        <div class="pick-header">
+          <div class="pick-name">${stock.name}</div>
+          <div class="pick-code">${stock.code}</div>
+        </div>
+        <div class="pick-reason">${stock.reason}</div>
+        <div class="pick-price-info">
+          <div class="pick-price">${formatPrice(stock.currentPrice)}</div>
+          <div class="pick-change ${changeClass}">
+            ${changeSign}${stock.change.toLocaleString()} (${changeSign}${stock.changeRate.toFixed(2)}%)
+          </div>
+        </div>
+        <button class="pick-view-btn">상세보기</button>
+      </div>
+    `;
+  }).join('');
+
+  // 클릭 이벤트 추가
+  containerEl.querySelectorAll('.pick-card').forEach(cardEl => {
+    cardEl.addEventListener('click', () => {
+      const stockName = cardEl.dataset.stockName;
+      stockInput.value = stockName;
+      handleSearch({ preventDefault: () => {} });
+    });
+  });
+}
+
 // 페이지 로드 시 추천 주식 로드
 loadRecommendedStocks();
+loadPicks();

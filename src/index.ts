@@ -6,9 +6,24 @@ type Env = {
   GEMINI_API_KEY2: string;
   NAVER_CLIENT_ID: string;
   NAVER_CLIENT_SECRET: string;
+  ADMIN_PASSWORD: string;
   ASSETS: Fetcher;
   AI: Ai;
+  PICKS_KV: KVNamespace;
 };
+
+// 간단한 토큰 생성 (실제 운영에서는 JWT 등 사용 권장)
+function generateToken(): string {
+  return Math.random().toString(36).substring(2) + Date.now().toString(36);
+}
+
+// 토큰 저장소 (메모리 기반, 실제 운영에서는 KV 사용 권장)
+const validTokens = new Set<string>();
+
+// 토큰 검증 미들웨어
+function verifyToken(token: string): boolean {
+  return validTokens.has(token);
+}
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -339,8 +354,17 @@ ${newsContext}
 ## 주가 전망
 (향후 주가 전망을 단기/중기로 나누어 2-3문장으로 설명. 단, 이는 참고용이며 투자 판단은 본인의 책임임을 명시)`;
 
-    // Workers AI 사용 (Gemini 지역 제한 우회)
-    const analysis = await generateWithWorkersAI(c.env.AI, prompt);
+    // Gemini API 우선 사용, 실패 시 Workers AI로 폴백
+    let analysis = await generateWithGemini(
+      c.env.GEMINI_API_KEY,
+      prompt,
+      c.env.GEMINI_API_KEY2
+    );
+
+    // Gemini 실패 시 Workers AI 시도
+    if (!analysis) {
+      analysis = await generateWithWorkersAI(c.env.AI, prompt);
+    }
 
     if (!analysis) {
       return c.json({ error: "AI 분석 결과를 가져올 수 없습니다" }, 500);
@@ -352,6 +376,412 @@ ${newsContext}
   } catch (error) {
     console.error("AI Analysis Error:", error);
     return c.json({ error: "AI 분석 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// API: 오늘의 추천 종목 (KV 우선, 없으면 설정 파일)
+app.get("/api/picks", async (c) => {
+  try {
+    const apiKey = c.env.DATA_GO_KR_API_KEY;
+
+    if (!apiKey) {
+      return c.json({ error: "API 키가 설정되지 않았습니다" }, 500);
+    }
+
+    // KV에서 먼저 조회
+    let picksData: {
+      title?: string;
+      description?: string;
+      stocks: Array<{ name: string; code: string; reason: string }>;
+      updatedAt?: string;
+    } | null = null;
+
+    const kvData = await c.env.PICKS_KV?.get("picks", "json") as {
+      description?: string;
+      stocks: Array<{ name: string; code: string; reason: string }>;
+    } | null;
+
+    if (kvData && kvData.stocks && kvData.stocks.length > 0) {
+      picksData = {
+        title: "오늘의 추천 종목",
+        description: "오늘의 투자 추천 종목입니다.",
+        stocks: kvData.stocks,
+        updatedAt: new Date().toISOString().slice(0, 10)
+      };
+    } else {
+      // KV에 없으면 picks.json 파일 읽기
+      const picksResponse = await c.env.ASSETS.fetch(new Request("http://localhost/picks.json"));
+      if (!picksResponse.ok) {
+        return c.json({ error: "추천 종목 설정 파일을 찾을 수 없습니다" }, 404);
+      }
+
+      picksData = (await picksResponse.json()) as {
+        title: string;
+        description: string;
+        stocks: Array<{ name: string; code: string; reason: string }>;
+        updatedAt: string;
+      };
+    }
+
+    // 최근 영업일 날짜 계산
+    const today = new Date();
+    const targetDate = new Date(today);
+    targetDate.setDate(targetDate.getDate() - 1);
+
+    while (targetDate.getDay() === 0 || targetDate.getDay() === 6) {
+      targetDate.setDate(targetDate.getDate() - 1);
+    }
+
+    // 각 종목의 실시간 주가 정보 조회
+    const stocksWithPrice = await Promise.all(
+      picksData.stocks.map(async (stock) => {
+        let items = null;
+        const searchDate = new Date(targetDate);
+
+        for (let attempt = 0; attempt < 10; attempt++) {
+          const basDt = searchDate.toISOString().slice(0, 10).replace(/-/g, "");
+          const url = `${DATA_GO_KR_BASE_URL}?serviceKey=${apiKey}&resultType=json&basDt=${basDt}&itmsNm=${encodeURIComponent(stock.name)}`;
+
+          const response = await fetch(url);
+          if (response.ok) {
+            const responseData = (await response.json()) as any;
+            items = responseData.response?.body?.items?.item;
+
+            if (items && (Array.isArray(items) ? items.length > 0 : true)) {
+              break;
+            }
+          }
+
+          searchDate.setDate(searchDate.getDate() - 1);
+          while (searchDate.getDay() === 0 || searchDate.getDay() === 6) {
+            searchDate.setDate(searchDate.getDate() - 1);
+          }
+        }
+
+        const item = items ? (Array.isArray(items) ? items[0] : items) : null;
+
+        return {
+          name: stock.name,
+          code: item?.srtnCd || stock.code,
+          reason: stock.reason,
+          currentPrice: item ? parseFloat(item.clpr || 0) : 0,
+          change: item ? parseFloat(item.vs || 0) : 0,
+          changeRate: item ? parseFloat(item.fltRt || 0) : 0
+        };
+      })
+    );
+
+    return c.json({
+      title: picksData.title,
+      description: picksData.description,
+      stocks: stocksWithPrice,
+      updatedAt: picksData.updatedAt
+    });
+  } catch (error) {
+    console.error("Picks Error:", error);
+    return c.json({ error: "추천 종목 조회 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// ========== 관리자 API ==========
+
+// 관리자 로그인
+app.post("/api/admin/login", async (c) => {
+  try {
+    const { password } = await c.req.json();
+    const adminPassword = c.env.ADMIN_PASSWORD || "admin1234"; // 기본 비밀번호
+
+    if (password !== adminPassword) {
+      return c.json({ error: "비밀번호가 올바르지 않습니다" }, 401);
+    }
+
+    const token = generateToken();
+    validTokens.add(token);
+
+    return c.json({ token });
+  } catch (error) {
+    console.error("Login Error:", error);
+    return c.json({ error: "로그인 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// 관리자 추천 종목 조회
+app.get("/api/admin/picks", async (c) => {
+  const authHeader = c.req.header("Authorization");
+  const token = authHeader?.replace("Bearer ", "");
+
+  if (!token || !verifyToken(token)) {
+    return c.json({ error: "인증이 필요합니다" }, 401);
+  }
+
+  try {
+    // KV에서 추천 종목 조회
+    const picksData = await c.env.PICKS_KV?.get("picks", "json") as {
+      description?: string;
+      stocks: Array<{ name: string; code: string; reason: string }>;
+    } | null;
+
+    if (picksData) {
+      return c.json({
+        description: picksData.description || "오늘의 투자 추천 종목입니다.",
+        stocks: picksData.stocks
+      });
+    }
+
+    // KV에 없으면 picks.json 파일에서 로드
+    const picksResponse = await c.env.ASSETS.fetch(new Request("http://localhost/picks.json"));
+    if (picksResponse.ok) {
+      const fileData = await picksResponse.json() as any;
+      return c.json({
+        description: fileData.description || "오늘의 투자 추천 종목입니다.",
+        stocks: fileData.stocks || []
+      });
+    }
+
+    return c.json({ description: "오늘의 투자 추천 종목입니다.", stocks: [] });
+  } catch (error) {
+    console.error("Admin Picks Error:", error);
+    return c.json({ error: "조회 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// 관리자 추천 메시지 수정
+app.put("/api/admin/picks/description", async (c) => {
+  const authHeader = c.req.header("Authorization");
+  const token = authHeader?.replace("Bearer ", "");
+
+  if (!token || !verifyToken(token)) {
+    return c.json({ error: "인증이 필요합니다" }, 401);
+  }
+
+  try {
+    const { description } = await c.req.json();
+
+    if (!description || typeof description !== "string") {
+      return c.json({ error: "메시지를 입력해주세요" }, 400);
+    }
+
+    // 기존 데이터 조회
+    let picksData = await c.env.PICKS_KV?.get("picks", "json") as {
+      description?: string;
+      stocks: Array<{ name: string; code: string; reason: string }>;
+    } | null;
+
+    if (!picksData) {
+      // KV에 없으면 picks.json에서 로드
+      const picksResponse = await c.env.ASSETS.fetch(new Request("http://localhost/picks.json"));
+      if (picksResponse.ok) {
+        const fileData = await picksResponse.json() as any;
+        picksData = { stocks: fileData.stocks || [] };
+      } else {
+        picksData = { stocks: [] };
+      }
+    }
+
+    // description 업데이트
+    picksData.description = description;
+
+    // KV에 저장
+    await c.env.PICKS_KV?.put("picks", JSON.stringify(picksData));
+
+    return c.json({ success: true, description });
+  } catch (error) {
+    console.error("Admin Update Description Error:", error);
+    return c.json({ error: "메시지 수정 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// 관리자 추천 종목 추가
+app.post("/api/admin/picks", async (c) => {
+  const authHeader = c.req.header("Authorization");
+  const token = authHeader?.replace("Bearer ", "");
+
+  if (!token || !verifyToken(token)) {
+    return c.json({ error: "인증이 필요합니다" }, 401);
+  }
+
+  try {
+    const { name, code, reason } = await c.req.json();
+
+    if (!name || !code || !reason) {
+      return c.json({ error: "종목명, 코드, 이유가 필요합니다" }, 400);
+    }
+
+    // 기존 데이터 조회
+    let picksData = await c.env.PICKS_KV?.get("picks", "json") as {
+      stocks: Array<{ name: string; code: string; reason: string }>;
+    } | null;
+
+    if (!picksData) {
+      // KV에 없으면 picks.json에서 로드
+      const picksResponse = await c.env.ASSETS.fetch(new Request("http://localhost/picks.json"));
+      if (picksResponse.ok) {
+        const fileData = await picksResponse.json() as any;
+        picksData = { stocks: fileData.stocks || [] };
+      } else {
+        picksData = { stocks: [] };
+      }
+    }
+
+    // 중복 체크
+    const exists = picksData.stocks.some(s => s.code === code);
+    if (exists) {
+      return c.json({ error: "이미 추가된 종목입니다" }, 400);
+    }
+
+    // 종목 추가
+    picksData.stocks.push({ name, code, reason });
+
+    // KV에 저장
+    await c.env.PICKS_KV?.put("picks", JSON.stringify(picksData));
+
+    return c.json({ success: true, stocks: picksData.stocks });
+  } catch (error) {
+    console.error("Admin Add Pick Error:", error);
+    return c.json({ error: "추가 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// 관리자 추천 종목 이유 수정
+app.put("/api/admin/picks/:index", async (c) => {
+  const authHeader = c.req.header("Authorization");
+  const token = authHeader?.replace("Bearer ", "");
+
+  if (!token || !verifyToken(token)) {
+    return c.json({ error: "인증이 필요합니다" }, 401);
+  }
+
+  try {
+    const index = parseInt(c.req.param("index"));
+    const { reason } = await c.req.json();
+
+    if (!reason || typeof reason !== "string") {
+      return c.json({ error: "추천 이유를 입력해주세요" }, 400);
+    }
+
+    // 기존 데이터 조회
+    let picksData = await c.env.PICKS_KV?.get("picks", "json") as {
+      description?: string;
+      stocks: Array<{ name: string; code: string; reason: string }>;
+    } | null;
+
+    // KV에 없으면 picks.json에서 로드
+    if (!picksData) {
+      const picksResponse = await c.env.ASSETS.fetch(new Request("http://localhost/picks.json"));
+      if (picksResponse.ok) {
+        const fileData = await picksResponse.json() as any;
+        picksData = { stocks: fileData.stocks || [] };
+      } else {
+        picksData = { stocks: [] };
+      }
+    }
+
+    if (index < 0 || index >= picksData.stocks.length) {
+      return c.json({ error: "유효하지 않은 인덱스입니다" }, 400);
+    }
+
+    // 추천 이유 수정
+    picksData.stocks[index].reason = reason;
+
+    // KV에 저장
+    await c.env.PICKS_KV?.put("picks", JSON.stringify(picksData));
+
+    return c.json({ success: true, stocks: picksData.stocks });
+  } catch (error) {
+    console.error("Admin Update Pick Error:", error);
+    return c.json({ error: "수정 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// 관리자 추천 종목 삭제
+app.delete("/api/admin/picks/:index", async (c) => {
+  const authHeader = c.req.header("Authorization");
+  const token = authHeader?.replace("Bearer ", "");
+
+  if (!token || !verifyToken(token)) {
+    return c.json({ error: "인증이 필요합니다" }, 401);
+  }
+
+  try {
+    const index = parseInt(c.req.param("index"));
+
+    // 기존 데이터 조회
+    let picksData = await c.env.PICKS_KV?.get("picks", "json") as {
+      stocks: Array<{ name: string; code: string; reason: string }>;
+    } | null;
+
+    // KV에 없으면 picks.json에서 로드
+    if (!picksData) {
+      const picksResponse = await c.env.ASSETS.fetch(new Request("http://localhost/picks.json"));
+      if (picksResponse.ok) {
+        const fileData = await picksResponse.json() as any;
+        picksData = { stocks: fileData.stocks || [] };
+      } else {
+        picksData = { stocks: [] };
+      }
+    }
+
+    if (index < 0 || index >= picksData.stocks.length) {
+      return c.json({ error: "유효하지 않은 인덱스입니다" }, 400);
+    }
+
+    // 종목 삭제
+    picksData.stocks.splice(index, 1);
+
+    // KV에 저장
+    await c.env.PICKS_KV?.put("picks", JSON.stringify(picksData));
+
+    return c.json({ success: true, stocks: picksData.stocks });
+  } catch (error) {
+    console.error("Admin Delete Pick Error:", error);
+    return c.json({ error: "삭제 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// 관리자 추천 종목 순서 변경
+app.post("/api/admin/picks/reorder", async (c) => {
+  const authHeader = c.req.header("Authorization");
+  const token = authHeader?.replace("Bearer ", "");
+
+  if (!token || !verifyToken(token)) {
+    return c.json({ error: "인증이 필요합니다" }, 401);
+  }
+
+  try {
+    const { fromIndex, toIndex } = await c.req.json();
+
+    // 기존 데이터 조회
+    let picksData = await c.env.PICKS_KV?.get("picks", "json") as {
+      stocks: Array<{ name: string; code: string; reason: string }>;
+    } | null;
+
+    // KV에 없으면 picks.json에서 로드
+    if (!picksData) {
+      const picksResponse = await c.env.ASSETS.fetch(new Request("http://localhost/picks.json"));
+      if (picksResponse.ok) {
+        const fileData = await picksResponse.json() as any;
+        picksData = { stocks: fileData.stocks || [] };
+      } else {
+        picksData = { stocks: [] };
+      }
+    }
+
+    if (fromIndex < 0 || fromIndex >= picksData.stocks.length ||
+        toIndex < 0 || toIndex >= picksData.stocks.length) {
+      return c.json({ error: "유효하지 않은 인덱스입니다" }, 400);
+    }
+
+    // 순서 변경
+    const [item] = picksData.stocks.splice(fromIndex, 1);
+    picksData.stocks.splice(toIndex, 0, item);
+
+    // KV에 저장
+    await c.env.PICKS_KV?.put("picks", JSON.stringify(picksData));
+
+    return c.json({ success: true, stocks: picksData.stocks });
+  } catch (error) {
+    console.error("Admin Reorder Pick Error:", error);
+    return c.json({ error: "순서 변경 중 오류가 발생했습니다" }, 500);
   }
 });
 

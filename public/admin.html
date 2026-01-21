@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>관리자 - 추천 종목 관리</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Malgun Gothic', sans-serif;
+        background: #f5f7fa;
+        min-height: 100vh;
+      }
+
+      .container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 40px 20px;
+      }
+
+      /* 로그인 화면 */
+      .login-screen {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 80vh;
+      }
+
+      .login-box {
+        background: white;
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        max-width: 400px;
+        text-align: center;
+      }
+
+      .login-box h1 {
+        font-size: 24px;
+        color: #333;
+        margin-bottom: 30px;
+      }
+
+      .login-box input {
+        width: 100%;
+        padding: 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 16px;
+        margin-bottom: 20px;
+      }
+
+      .login-box input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .login-box button {
+        width: 100%;
+        padding: 15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .login-error {
+        color: #e74c3c;
+        margin-bottom: 15px;
+        display: none;
+      }
+
+      /* 관리자 화면 */
+      .admin-screen {
+        display: none;
+      }
+
+      .admin-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+      }
+
+      .admin-header h1 {
+        font-size: 28px;
+        color: #333;
+      }
+
+      .logout-btn {
+        padding: 10px 20px;
+        background: #e74c3c;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      /* 종목 추가 섹션 */
+      .add-section {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+      }
+
+      .add-section h2 {
+        font-size: 18px;
+        color: #333;
+        margin-bottom: 20px;
+      }
+
+      .description-row {
+        display: flex;
+        gap: 10px;
+      }
+
+      .description-row input {
+        flex: 1;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 15px;
+      }
+
+      .description-row input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .description-row button {
+        padding: 12px 25px;
+        background: #28a745;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .description-row button:hover {
+        background: #218838;
+      }
+
+      .search-row {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .search-row input {
+        flex: 1;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 15px;
+      }
+
+      .search-row input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .search-row button {
+        padding: 12px 25px;
+        background: #667eea;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .search-result {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        display: none;
+      }
+
+      .search-result.show {
+        display: block;
+      }
+
+      .search-result-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+      }
+
+      .search-result-name {
+        font-size: 18px;
+        font-weight: 700;
+        color: #333;
+      }
+
+      .search-result-code {
+        font-size: 14px;
+        color: #666;
+        background: #e0e0e0;
+        padding: 4px 10px;
+        border-radius: 5px;
+      }
+
+      .search-result-price {
+        font-size: 16px;
+        color: #333;
+      }
+
+      .reason-input {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 15px;
+        margin-bottom: 15px;
+        resize: vertical;
+        min-height: 80px;
+      }
+
+      .reason-input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .add-btn {
+        width: 100%;
+        padding: 15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .add-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      /* 종목 목록 */
+      .picks-list {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+      }
+
+      .picks-list h2 {
+        font-size: 18px;
+        color: #333;
+        margin-bottom: 20px;
+      }
+
+      .pick-item {
+        display: flex;
+        align-items: center;
+        padding: 15px;
+        border: 2px solid #e8ecf4;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        gap: 15px;
+      }
+
+      .pick-order {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .pick-order button {
+        width: 30px;
+        height: 25px;
+        background: #f0f0f0;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 12px;
+      }
+
+      .pick-order button:hover {
+        background: #667eea;
+        color: white;
+      }
+
+      .pick-info {
+        flex: 1;
+      }
+
+      .pick-info-header {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 5px;
+      }
+
+      .pick-info-name {
+        font-size: 16px;
+        font-weight: 700;
+        color: #333;
+      }
+
+      .pick-info-code {
+        font-size: 12px;
+        color: #888;
+        background: #f0f0f0;
+        padding: 2px 8px;
+        border-radius: 4px;
+      }
+
+      .pick-info-reason {
+        font-size: 14px;
+        color: #666;
+      }
+
+      .pick-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .pick-edit {
+        padding: 10px 15px;
+        background: #e3f2fd;
+        color: #1976d2;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      .pick-edit:hover {
+        background: #1976d2;
+        color: white;
+      }
+
+      .pick-delete {
+        padding: 10px 15px;
+        background: #fee;
+        color: #e74c3c;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      .pick-delete:hover {
+        background: #e74c3c;
+        color: white;
+      }
+
+      /* 수정 모달 */
+      .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .modal-overlay.show {
+        display: flex;
+      }
+
+      .modal-content {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        width: 90%;
+        max-width: 500px;
+      }
+
+      .modal-content h3 {
+        margin-bottom: 20px;
+        color: #333;
+      }
+
+      .modal-content textarea {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 15px;
+        resize: vertical;
+        min-height: 100px;
+        margin-bottom: 20px;
+      }
+
+      .modal-content textarea:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .modal-buttons {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+      }
+
+      .modal-buttons button {
+        padding: 12px 25px;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .modal-cancel {
+        background: #f0f0f0;
+        color: #666;
+      }
+
+      .modal-save {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+
+      .empty-picks {
+        text-align: center;
+        padding: 40px;
+        color: #999;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 20px;
+        color: #666;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #333;
+        color: white;
+        padding: 15px 30px;
+        border-radius: 10px;
+        display: none;
+      }
+
+      .toast.show {
+        display: block;
+        animation: fadeIn 0.3s ease;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+        to { opacity: 1; transform: translateX(-50%) translateY(0); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- 로그인 화면 -->
+      <div id="loginScreen" class="login-screen">
+        <div class="login-box">
+          <h1>관리자 로그인</h1>
+          <p class="login-error" id="loginError">비밀번호가 올바르지 않습니다.</p>
+          <input type="password" id="passwordInput" placeholder="비밀번호 입력" />
+          <button id="loginBtn">로그인</button>
+        </div>
+      </div>
+
+      <!-- 관리자 화면 -->
+      <div id="adminScreen" class="admin-screen">
+        <div class="admin-header">
+          <h1>추천 종목 관리</h1>
+          <button class="logout-btn" id="logoutBtn">로그아웃</button>
+        </div>
+
+        <!-- 종목 추가 -->
+        <div class="add-section">
+          <h2>종목 추가</h2>
+          <div class="search-row">
+            <input type="text" id="stockSearch" placeholder="종목명 또는 종목코드 검색" />
+            <button id="searchBtn">검색</button>
+          </div>
+
+          <div class="search-result" id="searchResult">
+            <div class="search-result-info">
+              <div>
+                <span class="search-result-name" id="resultName">-</span>
+                <span class="search-result-code" id="resultCode">-</span>
+              </div>
+              <span class="search-result-price" id="resultPrice">-</span>
+            </div>
+            <textarea class="reason-input" id="reasonInput" placeholder="추천 이유를 입력하세요 (예: 반도체 업황 회복 기대)"></textarea>
+            <button class="add-btn" id="addBtn">추천 종목에 추가</button>
+          </div>
+        </div>
+
+        <!-- 현재 추천 종목 목록 -->
+        <div class="picks-list">
+          <h2>현재 추천 종목</h2>
+          <div id="picksList">
+            <div class="loading">로딩 중...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- 수정 모달 -->
+    <div class="modal-overlay" id="editModal">
+      <div class="modal-content">
+        <h3>추천 이유 수정</h3>
+        <div id="editStockName" style="font-weight: 700; margin-bottom: 10px;"></div>
+        <textarea id="editReasonInput" placeholder="추천 이유를 입력하세요"></textarea>
+        <div class="modal-buttons">
+          <button class="modal-cancel" id="cancelEditBtn">취소</button>
+          <button class="modal-save" id="saveEditBtn">저장</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // 상태
+      let isLoggedIn = false;
+      let currentStock = null;
+      let picks = [];
+      let editingIndex = -1;
+
+      // DOM 요소
+      const loginScreen = document.getElementById('loginScreen');
+      const adminScreen = document.getElementById('adminScreen');
+      const passwordInput = document.getElementById('passwordInput');
+      const loginBtn = document.getElementById('loginBtn');
+      const loginError = document.getElementById('loginError');
+      const logoutBtn = document.getElementById('logoutBtn');
+      const stockSearch = document.getElementById('stockSearch');
+      const searchBtn = document.getElementById('searchBtn');
+      const searchResult = document.getElementById('searchResult');
+      const resultName = document.getElementById('resultName');
+      const resultCode = document.getElementById('resultCode');
+      const resultPrice = document.getElementById('resultPrice');
+      const reasonInput = document.getElementById('reasonInput');
+      const addBtn = document.getElementById('addBtn');
+      const picksList = document.getElementById('picksList');
+      const toast = document.getElementById('toast');
+      const editModal = document.getElementById('editModal');
+      const editStockName = document.getElementById('editStockName');
+      const editReasonInput = document.getElementById('editReasonInput');
+      const cancelEditBtn = document.getElementById('cancelEditBtn');
+      const saveEditBtn = document.getElementById('saveEditBtn');
+
+      // 토스트 메시지
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+      }
+
+      // 로그인
+      loginBtn.addEventListener('click', async () => {
+        const password = passwordInput.value;
+
+        try {
+          const response = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password })
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            sessionStorage.setItem('adminToken', data.token);
+            isLoggedIn = true;
+            loginScreen.style.display = 'none';
+            adminScreen.style.display = 'block';
+            loginError.style.display = 'none';
+            loadPicks();
+          } else {
+            loginError.style.display = 'block';
+          }
+        } catch (err) {
+          loginError.textContent = '로그인 중 오류가 발생했습니다.';
+          loginError.style.display = 'block';
+        }
+      });
+
+      // 엔터키로 로그인
+      passwordInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') loginBtn.click();
+      });
+
+      // 로그아웃
+      logoutBtn.addEventListener('click', () => {
+        sessionStorage.removeItem('adminToken');
+        isLoggedIn = false;
+        loginScreen.style.display = 'flex';
+        adminScreen.style.display = 'none';
+        passwordInput.value = '';
+      });
+
+      // 종목 검색
+      searchBtn.addEventListener('click', async () => {
+        const query = stockSearch.value.trim();
+        if (!query) return;
+
+        searchBtn.textContent = '검색 중...';
+        searchBtn.disabled = true;
+
+        try {
+          const response = await fetch('/api/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query })
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            currentStock = data;
+            resultName.textContent = data.name;
+            resultCode.textContent = data.code;
+            const changeSign = data.change >= 0 ? '+' : '';
+            resultPrice.textContent = `₩${data.price.toLocaleString()} (${changeSign}${data.changeRate.toFixed(2)}%)`;
+            searchResult.classList.add('show');
+            reasonInput.value = '';
+          } else {
+            showToast('종목을 찾을 수 없습니다.');
+            searchResult.classList.remove('show');
+            currentStock = null;
+          }
+        } catch (err) {
+          showToast('검색 중 오류가 발생했습니다.');
+        } finally {
+          searchBtn.textContent = '검색';
+          searchBtn.disabled = false;
+        }
+      });
+
+      // 엔터키로 검색
+      stockSearch.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') searchBtn.click();
+      });
+
+      // 종목 추가
+      addBtn.addEventListener('click', async () => {
+        if (!currentStock) return;
+
+        const reason = reasonInput.value.trim();
+        if (!reason) {
+          showToast('추천 이유를 입력해주세요.');
+          return;
+        }
+
+        addBtn.textContent = '추가 중...';
+        addBtn.disabled = true;
+
+        try {
+          const token = sessionStorage.getItem('adminToken');
+          const response = await fetch('/api/admin/picks', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              name: currentStock.name,
+              code: currentStock.code,
+              reason: reason
+            })
+          });
+
+          if (response.ok) {
+            showToast('종목이 추가되었습니다.');
+            searchResult.classList.remove('show');
+            stockSearch.value = '';
+            currentStock = null;
+            loadPicks();
+          } else {
+            showToast('종목 추가에 실패했습니다.');
+          }
+        } catch (err) {
+          showToast('종목 추가 중 오류가 발생했습니다.');
+        } finally {
+          addBtn.textContent = '추천 종목에 추가';
+          addBtn.disabled = false;
+        }
+      });
+
+      // 종목 목록 로드
+      async function loadPicks() {
+        try {
+          const token = sessionStorage.getItem('adminToken');
+          const response = await fetch('/api/admin/picks', {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            picks = data.stocks || [];
+            renderPicks();
+          }
+        } catch (err) {
+          picksList.innerHTML = '<div class="loading">로딩 실패</div>';
+        }
+      }
+
+      // 종목 목록 렌더링
+      function renderPicks() {
+        if (picks.length === 0) {
+          picksList.innerHTML = '<div class="empty-picks">추천 종목이 없습니다.</div>';
+          return;
+        }
+
+        picksList.innerHTML = picks.map((pick, index) => `
+          <div class="pick-item" data-index="${index}">
+            <div class="pick-order">
+              <button class="up-btn" ${index === 0 ? 'disabled' : ''}>▲</button>
+              <button class="down-btn" ${index === picks.length - 1 ? 'disabled' : ''}>▼</button>
+            </div>
+            <div class="pick-info">
+              <div class="pick-info-header">
+                <span class="pick-info-name">${pick.name}</span>
+                <span class="pick-info-code">${pick.code}</span>
+              </div>
+              <div class="pick-info-reason">${pick.reason}</div>
+            </div>
+            <div class="pick-actions">
+              <button class="pick-edit">수정</button>
+              <button class="pick-delete">삭제</button>
+            </div>
+          </div>
+        `).join('');
+
+        // 이벤트 바인딩
+        picksList.querySelectorAll('.pick-item').forEach(item => {
+          const index = parseInt(item.dataset.index);
+
+          item.querySelector('.up-btn').addEventListener('click', () => movePick(index, -1));
+          item.querySelector('.pick-edit').addEventListener('click', () => openEditModal(index));
+          item.querySelector('.down-btn').addEventListener('click', () => movePick(index, 1));
+          item.querySelector('.pick-delete').addEventListener('click', () => deletePick(index));
+        });
+      }
+
+      // 종목 순서 변경
+      async function movePick(index, direction) {
+        const newIndex = index + direction;
+        if (newIndex < 0 || newIndex >= picks.length) return;
+
+        const token = sessionStorage.getItem('adminToken');
+        try {
+          const response = await fetch('/api/admin/picks/reorder', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ fromIndex: index, toIndex: newIndex })
+          });
+
+          if (response.ok) {
+            const temp = picks[index];
+            picks[index] = picks[newIndex];
+            picks[newIndex] = temp;
+            renderPicks();
+          }
+        } catch (err) {
+          showToast('순서 변경 실패');
+        }
+      }
+
+      // 종목 삭제
+      async function deletePick(index) {
+        if (!confirm('이 종목을 삭제하시겠습니까?')) return;
+
+        const token = sessionStorage.getItem('adminToken');
+        try {
+          const response = await fetch(`/api/admin/picks/${index}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+
+          if (response.ok) {
+            showToast('종목이 삭제되었습니다.');
+            picks.splice(index, 1);
+            renderPicks();
+          }
+        } catch (err) {
+          showToast('삭제 실패');
+        }
+      }
+
+      // 수정 모달 열기
+      function openEditModal(index) {
+        editingIndex = index;
+        const pick = picks[index];
+        editStockName.textContent = `${pick.name} (${pick.code})`;
+        editReasonInput.value = pick.reason;
+        editModal.classList.add('show');
+      }
+
+      // 수정 취소
+      cancelEditBtn.addEventListener('click', () => {
+        editModal.classList.remove('show');
+        editingIndex = -1;
+      });
+
+      // 수정 저장
+      saveEditBtn.addEventListener('click', async () => {
+        if (editingIndex < 0) return;
+
+        const reason = editReasonInput.value.trim();
+        if (!reason) {
+          showToast('추천 이유를 입력해주세요.');
+          return;
+        }
+
+        saveEditBtn.textContent = '저장 중...';
+        saveEditBtn.disabled = true;
+
+        try {
+          const token = sessionStorage.getItem('adminToken');
+          const response = await fetch(`/api/admin/picks/${editingIndex}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ reason })
+          });
+
+          if (response.ok) {
+            showToast('추천 이유가 수정되었습니다.');
+            picks[editingIndex].reason = reason;
+            renderPicks();
+            editModal.classList.remove('show');
+            editingIndex = -1;
+          } else if (response.status === 401) {
+            showToast('세션이 만료되었습니다. 다시 로그인해주세요.');
+            sessionStorage.removeItem('adminToken');
+            editModal.classList.remove('show');
+            loginScreen.style.display = 'flex';
+            adminScreen.style.display = 'none';
+          } else {
+            showToast('수정에 실패했습니다.');
+          }
+        } catch (err) {
+          showToast('수정 중 오류가 발생했습니다.');
+        } finally {
+          saveEditBtn.textContent = '저장';
+          saveEditBtn.disabled = false;
+        }
+      });
+
+      // 모달 외부 클릭 시 닫기
+      editModal.addEventListener('click', (e) => {
+        if (e.target === editModal) {
+          editModal.classList.remove('show');
+          editingIndex = -1;
+        }
+      });
+
+      // 페이지 로드 시 토큰 확인
+      const savedToken = sessionStorage.getItem('adminToken');
+      if (savedToken) {
+        // 토큰 유효성 검증
+        fetch('/api/admin/picks', {
+          headers: { 'Authorization': `Bearer ${savedToken}` }
+        }).then(res => {
+          if (res.ok) {
+            isLoggedIn = true;
+            loginScreen.style.display = 'none';
+            adminScreen.style.display = 'block';
+            loadPicks();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
