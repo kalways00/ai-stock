@@ -25,6 +25,37 @@ function verifyToken(token: string): boolean {
   return validTokens.has(token);
 }
 
+// 간단한 해시 함수 (실제 운영에서는 bcrypt 등 사용 권장)
+async function hashPassword(password: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password + "stock_salt_2024");
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// 사용자 세션 검증
+async function verifyUserSession(kv: KVNamespace, token: string): Promise<string | null> {
+  if (!token) return null;
+  const session = await kv.get(`session:${token}`, "json") as { email: string; expires: number } | null;
+  if (!session) return null;
+  if (Date.now() > session.expires) {
+    await kv.delete(`session:${token}`);
+    return null;
+  }
+  return session.email;
+}
+
+// 사용자 세션 생성
+async function createUserSession(kv: KVNamespace, email: string): Promise<string> {
+  const token = generateToken() + generateToken(); // 더 긴 토큰
+  const expires = Date.now() + 7 * 24 * 60 * 60 * 1000; // 7일
+  await kv.put(`session:${token}`, JSON.stringify({ email, expires }), {
+    expirationTtl: 7 * 24 * 60 * 60 // 7일 (초 단위)
+  });
+  return token;
+}
+
 const app = new Hono<{ Bindings: Env }>();
 
 // 공공데이터포털 금융위원회 주식시세정보 API
@@ -141,7 +172,7 @@ async function searchNaverNews(
 app.post("/api/search", async (c) => {
   try {
     const { query } = await c.req.json();
-    const normalizedQuery = query?.trim();
+    const normalizedQuery = query?.trim().toUpperCase();
     console.log(
       "Received query:",
       normalizedQuery,
@@ -234,7 +265,7 @@ app.post("/api/search", async (c) => {
 // API: 차트 데이터
 app.post("/api/chart", async (c) => {
   try {
-    const { code, period = "D" } = await c.req.json();
+    const { code, period = "D", beginDate, endDate: requestedEndDate } = await c.req.json();
 
     if (!code) {
       return c.json({ error: "종목명이 필요합니다" }, 400);
@@ -246,17 +277,25 @@ app.post("/api/chart", async (c) => {
       return c.json({ error: "API 키가 설정되지 않았습니다" }, 500);
     }
 
-    // 기간 설정 (최근 10개월 데이터)
-    const endDate = new Date();
-    const startDate = new Date();
+    // 기간 설정 (클라이언트에서 날짜를 지정하거나 기본 10개월)
+    let endDate = new Date();
+    let startDate = new Date();
 
-    // 기간에 따라 시작 날짜 조정
-    if (period === "W") {
-      startDate.setMonth(startDate.getMonth() - 10); // 10개월
-    } else if (period === "M") {
-      startDate.setMonth(startDate.getMonth() - 10); // 10개월
+    if (beginDate && requestedEndDate) {
+      // 클라이언트에서 날짜 범위 지정한 경우
+      startDate = new Date(
+        parseInt(beginDate.slice(0, 4)),
+        parseInt(beginDate.slice(4, 6)) - 1,
+        parseInt(beginDate.slice(6, 8))
+      );
+      endDate = new Date(
+        parseInt(requestedEndDate.slice(0, 4)),
+        parseInt(requestedEndDate.slice(4, 6)) - 1,
+        parseInt(requestedEndDate.slice(6, 8))
+      );
     } else {
-      startDate.setMonth(startDate.getMonth() - 10); // 10개월
+      // 기본: 최근 10개월 데이터
+      startDate.setMonth(startDate.getMonth() - 10);
     }
 
     const beginBasDt = startDate.toISOString().slice(0, 10).replace(/-/g, "");
@@ -295,7 +334,8 @@ app.post("/api/chart", async (c) => {
       o: parseFloat(item.mkp || 0), // 시가 (Open)
       h: parseFloat(item.hipr || 0), // 고가 (High)
       l: parseFloat(item.lopr || 0), // 저가 (Low)
-      c: parseFloat(item.clpr || 0) // 종가 (Close)
+      c: parseFloat(item.clpr || 0), // 종가 (Close)
+      v: parseInt(item.trqu || 0) // 거래량 (Volume)
     }));
 
     return c.json({
@@ -480,6 +520,272 @@ app.get("/api/picks", async (c) => {
   } catch (error) {
     console.error("Picks Error:", error);
     return c.json({ error: "추천 종목 조회 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// ========== 사용자 인증 API ==========
+
+// 회원가입
+app.post("/api/auth/signup", async (c) => {
+  try {
+    const { email, password, name } = await c.req.json();
+
+    // 입력값 검증
+    if (!email || !password) {
+      return c.json({ error: "이메일과 비밀번호를 입력해주세요" }, 400);
+    }
+
+    // 이메일 형식 검증
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return c.json({ error: "유효한 이메일 형식이 아닙니다" }, 400);
+    }
+
+    // 비밀번호 길이 검증
+    if (password.length < 4) {
+      return c.json({ error: "비밀번호는 4자 이상이어야 합니다" }, 400);
+    }
+
+    // 이미 존재하는 사용자인지 확인
+    const existingUser = await c.env.PICKS_KV.get(`user:${email}`, "json");
+    if (existingUser) {
+      return c.json({ error: "이미 가입된 이메일입니다" }, 400);
+    }
+
+    // 비밀번호 해시
+    const hashedPassword = await hashPassword(password);
+
+    // 사용자 정보 저장
+    const userData = {
+      email,
+      password: hashedPassword,
+      name: name || email.split("@")[0],
+      createdAt: new Date().toISOString()
+    };
+
+    await c.env.PICKS_KV.put(`user:${email}`, JSON.stringify(userData));
+
+    // 빈 즐겨찾기 초기화
+    await c.env.PICKS_KV.put(`favorites:${email}`, JSON.stringify([]));
+
+    // 세션 생성
+    const token = await createUserSession(c.env.PICKS_KV, email);
+
+    return c.json({
+      success: true,
+      token,
+      user: { email, name: userData.name }
+    });
+  } catch (error) {
+    console.error("Signup Error:", error);
+    return c.json({ error: "회원가입 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// 로그인
+app.post("/api/auth/login", async (c) => {
+  try {
+    const { email, password } = await c.req.json();
+
+    if (!email || !password) {
+      return c.json({ error: "이메일과 비밀번호를 입력해주세요" }, 400);
+    }
+
+    // 사용자 조회
+    const userData = await c.env.PICKS_KV.get(`user:${email}`, "json") as {
+      email: string;
+      password: string;
+      name: string;
+    } | null;
+
+    if (!userData) {
+      return c.json({ error: "가입되지 않은 이메일입니다" }, 401);
+    }
+
+    // 비밀번호 확인
+    const hashedPassword = await hashPassword(password);
+    if (userData.password !== hashedPassword) {
+      return c.json({ error: "비밀번호가 올바르지 않습니다" }, 401);
+    }
+
+    // 세션 생성
+    const token = await createUserSession(c.env.PICKS_KV, email);
+
+    return c.json({
+      success: true,
+      token,
+      user: { email, name: userData.name }
+    });
+  } catch (error) {
+    console.error("Login Error:", error);
+    return c.json({ error: "로그인 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// 로그아웃
+app.post("/api/auth/logout", async (c) => {
+  try {
+    const authHeader = c.req.header("Authorization");
+    const token = authHeader?.replace("Bearer ", "");
+
+    if (token) {
+      await c.env.PICKS_KV.delete(`session:${token}`);
+    }
+
+    return c.json({ success: true });
+  } catch (error) {
+    console.error("Logout Error:", error);
+    return c.json({ error: "로그아웃 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// 현재 사용자 정보 조회
+app.get("/api/auth/me", async (c) => {
+  try {
+    const authHeader = c.req.header("Authorization");
+    const token = authHeader?.replace("Bearer ", "");
+
+    if (!token) {
+      return c.json({ error: "인증이 필요합니다" }, 401);
+    }
+
+    const email = await verifyUserSession(c.env.PICKS_KV, token);
+    if (!email) {
+      return c.json({ error: "세션이 만료되었습니다" }, 401);
+    }
+
+    const userData = await c.env.PICKS_KV.get(`user:${email}`, "json") as {
+      email: string;
+      name: string;
+    } | null;
+
+    if (!userData) {
+      return c.json({ error: "사용자를 찾을 수 없습니다" }, 404);
+    }
+
+    return c.json({
+      user: { email: userData.email, name: userData.name }
+    });
+  } catch (error) {
+    console.error("Auth Me Error:", error);
+    return c.json({ error: "사용자 정보 조회 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// ========== 사용자 즐겨찾기 API ==========
+
+// 즐겨찾기 목록 조회
+app.get("/api/user/favorites", async (c) => {
+  try {
+    const authHeader = c.req.header("Authorization");
+    const token = authHeader?.replace("Bearer ", "");
+
+    if (!token) {
+      return c.json({ error: "인증이 필요합니다" }, 401);
+    }
+
+    const email = await verifyUserSession(c.env.PICKS_KV, token);
+    if (!email) {
+      return c.json({ error: "세션이 만료되었습니다" }, 401);
+    }
+
+    const favorites = await c.env.PICKS_KV.get(`favorites:${email}`, "json") as Array<{
+      code: string;
+      name: string;
+      addedAt: string;
+    }> || [];
+
+    return c.json({ favorites });
+  } catch (error) {
+    console.error("Get Favorites Error:", error);
+    return c.json({ error: "즐겨찾기 조회 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// 즐겨찾기 추가
+app.post("/api/user/favorites", async (c) => {
+  try {
+    const authHeader = c.req.header("Authorization");
+    const token = authHeader?.replace("Bearer ", "");
+
+    if (!token) {
+      return c.json({ error: "인증이 필요합니다" }, 401);
+    }
+
+    const email = await verifyUserSession(c.env.PICKS_KV, token);
+    if (!email) {
+      return c.json({ error: "세션이 만료되었습니다" }, 401);
+    }
+
+    const { code, name } = await c.req.json();
+
+    if (!code || !name) {
+      return c.json({ error: "종목 코드와 이름이 필요합니다" }, 400);
+    }
+
+    // 기존 즐겨찾기 조회
+    let favorites = await c.env.PICKS_KV.get(`favorites:${email}`, "json") as Array<{
+      code: string;
+      name: string;
+      addedAt: string;
+    }> || [];
+
+    // 중복 체크
+    if (favorites.some(f => f.code === code)) {
+      return c.json({ error: "이미 즐겨찾기에 추가된 종목입니다" }, 400);
+    }
+
+    // 추가
+    favorites.push({
+      code,
+      name,
+      addedAt: new Date().toISOString()
+    });
+
+    // 저장
+    await c.env.PICKS_KV.put(`favorites:${email}`, JSON.stringify(favorites));
+
+    return c.json({ success: true, favorites });
+  } catch (error) {
+    console.error("Add Favorite Error:", error);
+    return c.json({ error: "즐겨찾기 추가 중 오류가 발생했습니다" }, 500);
+  }
+});
+
+// 즐겨찾기 삭제
+app.delete("/api/user/favorites/:code", async (c) => {
+  try {
+    const authHeader = c.req.header("Authorization");
+    const token = authHeader?.replace("Bearer ", "");
+
+    if (!token) {
+      return c.json({ error: "인증이 필요합니다" }, 401);
+    }
+
+    const email = await verifyUserSession(c.env.PICKS_KV, token);
+    if (!email) {
+      return c.json({ error: "세션이 만료되었습니다" }, 401);
+    }
+
+    const code = c.req.param("code");
+
+    // 기존 즐겨찾기 조회
+    let favorites = await c.env.PICKS_KV.get(`favorites:${email}`, "json") as Array<{
+      code: string;
+      name: string;
+      addedAt: string;
+    }> || [];
+
+    // 삭제
+    favorites = favorites.filter(f => f.code !== code);
+
+    // 저장
+    await c.env.PICKS_KV.put(`favorites:${email}`, JSON.stringify(favorites));
+
+    return c.json({ success: true, favorites });
+  } catch (error) {
+    console.error("Remove Favorite Error:", error);
+    return c.json({ error: "즐겨찾기 삭제 중 오류가 발생했습니다" }, 500);
   }
 });
 

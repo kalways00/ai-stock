@@ -34,12 +34,28 @@
           </form>
         </div>
 
-        <!-- 오늘의 추천 주식 -->
-        <div class="recommended-section">
-          <h3 class="recommended-title">🔥 급등 종목 TOP 5</h3>
-          <div id="recommendedStocks" class="recommended-stocks">
-            <div class="recommended-loading">
-              <div class="spinner-small"></div>
+        <!-- 급등/즐겨찾기 탭 섹션 -->
+        <div class="sidebar-tabs-section">
+          <div class="sidebar-tabs">
+            <button class="sidebar-tab active" data-sidebar-tab="hot">🔥 급등</button>
+            <button class="sidebar-tab" data-sidebar-tab="favorites">⭐ 즐겨찾기</button>
+          </div>
+
+          <!-- 급등 종목 패널 -->
+          <div id="sidebarHotPanel" class="sidebar-panel active">
+            <div id="recommendedStocks" class="recommended-stocks">
+              <div class="recommended-loading">
+                <div class="spinner-small"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 즐겨찾기 패널 -->
+          <div id="sidebarFavoritesPanel" class="sidebar-panel">
+            <div id="sidebarFavorites" class="sidebar-favorites-list">
+              <div class="sidebar-favorites-empty">
+                <p>즐겨찾기가 없습니다</p>
+              </div>
             </div>
           </div>
         </div>
@@ -49,12 +65,85 @@
 
       <!-- 메인 컨텐츠 영역 -->
       <main class="main-content">
-        <!-- 시세 기준 안내 (고정) -->
-        <div class="price-notice">
-          📢 주가 정보는 전일 종가 기준입니다. | ⚠️ 투자 판단의 최종 책임은 투자자 본인에게 있습니다.
+        <!-- 상단 헤더 (메시지 + 로그인) -->
+        <div class="top-header">
+          <div class="price-notice">
+            📢 주가 정보는 전일 종가 기준입니다. | ⚠️ 투자 판단의 최종 책임은 투자자 본인에게 있습니다.
+          </div>
+          <div id="userMenu" class="user-menu">
+            <button id="userMenuBtn" class="user-menu-btn">
+              <span id="userMenuIcon">👤</span>
+              <span id="userMenuText">로그인</span>
+            </button>
+            <div id="userDropdown" class="user-dropdown hidden">
+              <div id="userEmail" class="user-email"></div>
+              <button id="logoutBtn" class="dropdown-item">로그아웃</button>
+            </div>
+          </div>
         </div>
 
-        <!-- 웰컴 스크린 -->
+        <!-- 모바일 탭 컨텐츠 -->
+        <div class="mobile-tab-content">
+          <!-- 홈 탭 (관심 종목) -->
+          <div id="mobileHomeTab" class="mobile-panel active">
+            <div class="picks-section">
+              <div class="picks-header">
+                <h2 class="picks-title">🔍 관심 종목</h2>
+              </div>
+              <div id="mobilePicksContainer" class="picks-container">
+                <div class="picks-loading">
+                  <div class="spinner"></div>
+                  <p>관심 종목을 불러오는 중...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 검색 탭 -->
+          <div id="mobileSearchTab" class="mobile-panel">
+            <div class="mobile-search-section">
+              <h2 class="mobile-section-title">🔍 종목 검색</h2>
+              <form id="mobileSearchForm" class="mobile-search-form">
+                <input
+                  type="text"
+                  id="mobileStockInput"
+                  placeholder="종목코드 또는 종목명 입력"
+                  autocomplete="off"
+                />
+                <button type="submit" class="mobile-search-btn">검색</button>
+              </form>
+              <p class="mobile-search-hint">예: 삼성전자, 005930</p>
+            </div>
+          </div>
+
+          <!-- 급등 탭 -->
+          <div id="mobileHotTab" class="mobile-panel">
+            <div class="mobile-hot-section">
+              <h2 class="mobile-section-title">🔥 급등 종목 TOP 5</h2>
+              <div id="mobileHotStocks" class="mobile-hot-stocks">
+                <div class="picks-loading">
+                  <div class="spinner"></div>
+                  <p>급등 종목을 불러오는 중...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 즐겨찾기 탭 -->
+          <div id="mobileFavoritesTab" class="mobile-panel">
+            <div class="mobile-favorites-section">
+              <h2 class="mobile-section-title">⭐ 즐겨찾기</h2>
+              <div id="mobileFavoritesList" class="mobile-favorites-list">
+                <div class="favorites-empty">
+                  <p>즐겨찾기한 종목이 없습니다.</p>
+                  <p class="favorites-hint">종목 상세 화면에서 ⭐ 버튼을 눌러 추가하세요.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 웰컴 스크린 (PC용) -->
         <div id="welcomeScreen" class="welcome-screen">
           <div class="welcome-content">
             <!-- 오늘의 추천 종목 섹션 -->
@@ -79,7 +168,10 @@
               <h2 id="stockName">-</h2>
               <span id="stockCode" class="stock-code">-</span>
             </div>
-            <button id="closeBtn" class="close-btn">✕</button>
+            <div class="stock-header-actions">
+              <button id="favoriteBtn" class="favorite-btn" title="즐겨찾기">☆</button>
+              <button id="closeBtn" class="close-btn">✕</button>
+            </div>
           </div>
 
           <div class="price-section">
@@ -120,7 +212,18 @@
           <div class="tab-content-wrapper">
             <!-- 차트 탭 -->
             <div id="chartTab" class="tab-content active">
+              <div class="chart-period-selector">
+                <button class="period-btn active" data-period="D">일</button>
+                <button class="period-btn" data-period="W">주</button>
+                <button class="period-btn" data-period="M">월</button>
+              </div>
               <div id="stockChart" class="chart-container"></div>
+              <!-- 차트 네비게이터 -->
+              <div id="chartNavigator" class="chart-navigator">
+                <div id="navigatorTrack" class="navigator-track">
+                  <div id="navigatorThumb" class="navigator-thumb"></div>
+                </div>
+              </div>
             </div>
 
             <!-- AI 분석 탭 -->
@@ -149,6 +252,78 @@
           </div>
         </div>
       </main>
+    </div>
+
+    <!-- 모바일 하단 탭바 -->
+    <nav class="mobile-tab-bar">
+      <button class="mobile-tab active" data-tab="home">
+        <span class="mobile-tab-icon">🏠</span>
+        <span class="mobile-tab-label">홈</span>
+      </button>
+      <button class="mobile-tab" data-tab="search">
+        <span class="mobile-tab-icon">🔍</span>
+        <span class="mobile-tab-label">검색</span>
+      </button>
+      <button class="mobile-tab" data-tab="hot">
+        <span class="mobile-tab-icon">🔥</span>
+        <span class="mobile-tab-label">급등</span>
+      </button>
+      <button class="mobile-tab" data-tab="favorites">
+        <span class="mobile-tab-icon">⭐</span>
+        <span class="mobile-tab-label">즐겨찾기</span>
+      </button>
+    </nav>
+
+    <!-- 로그인/회원가입 모달 -->
+    <div id="authModal" class="auth-modal hidden">
+      <div class="auth-modal-backdrop"></div>
+      <div class="auth-modal-content">
+        <button class="auth-modal-close">&times;</button>
+
+        <!-- 로그인 폼 -->
+        <div id="loginForm" class="auth-form">
+          <h2>로그인</h2>
+          <form id="loginFormEl">
+            <div class="auth-input-group">
+              <label for="loginEmail">이메일</label>
+              <input type="email" id="loginEmail" placeholder="이메일을 입력하세요" required />
+            </div>
+            <div class="auth-input-group">
+              <label for="loginPassword">비밀번호</label>
+              <input type="password" id="loginPassword" placeholder="비밀번호를 입력하세요" required />
+            </div>
+            <div id="loginError" class="auth-error hidden"></div>
+            <button type="submit" class="auth-submit-btn">로그인</button>
+          </form>
+          <div class="auth-switch">
+            계정이 없으신가요? <a href="#" id="showSignup">회원가입</a>
+          </div>
+        </div>
+
+        <!-- 회원가입 폼 -->
+        <div id="signupForm" class="auth-form hidden">
+          <h2>회원가입</h2>
+          <form id="signupFormEl">
+            <div class="auth-input-group">
+              <label for="signupEmail">이메일</label>
+              <input type="email" id="signupEmail" placeholder="이메일을 입력하세요" required />
+            </div>
+            <div class="auth-input-group">
+              <label for="signupPassword">비밀번호</label>
+              <input type="password" id="signupPassword" placeholder="비밀번호 (6자 이상)" required minlength="6" />
+            </div>
+            <div class="auth-input-group">
+              <label for="signupPasswordConfirm">비밀번호 확인</label>
+              <input type="password" id="signupPasswordConfirm" placeholder="비밀번호를 다시 입력하세요" required />
+            </div>
+            <div id="signupError" class="auth-error hidden"></div>
+            <button type="submit" class="auth-submit-btn">회원가입</button>
+          </form>
+          <div class="auth-switch">
+            이미 계정이 있으신가요? <a href="#" id="showLogin">로그인</a>
+          </div>
+        </div>
+      </div>
     </div>
 
     <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>

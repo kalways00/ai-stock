@@ -97,6 +97,53 @@ h1 {
   margin-top: 10px;
 }
 
+/* 사이드바 탭 섹션 */
+.sidebar-tabs-section {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 15px;
+  padding: 15px;
+  margin-bottom: 20px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+}
+
+.sidebar-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.sidebar-tab {
+  flex: 1;
+  padding: 10px 12px;
+  background: #f0f2f5;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.sidebar-tab:hover {
+  background: #e8ecf4;
+  color: #333;
+}
+
+.sidebar-tab.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.sidebar-panel {
+  display: none;
+}
+
+.sidebar-panel.active {
+  display: block;
+  animation: fadeIn 0.2s ease-in;
+}
+
 /* 추천 주식 섹션 */
 .recommended-section {
   background: rgba(255, 255, 255, 0.95);
@@ -196,6 +243,95 @@ h1 {
   font-size: 11px;
   font-weight: 600;
   margin-bottom: 8px;
+}
+
+/* 사이드바 즐겨찾기 섹션 */
+.sidebar-favorites-section {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+}
+
+.sidebar-favorites-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 15px;
+  text-align: center;
+}
+
+.sidebar-favorites-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.sidebar-favorite-item {
+  background: linear-gradient(135deg, #fef3c7 0%, #fff 100%);
+  border-radius: 10px;
+  padding: 12px;
+  cursor: pointer;
+  transition: all 0.3s;
+  border: 2px solid #fcd34d;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sidebar-favorite-item:hover {
+  border-color: #f59e0b;
+  transform: translateX(3px);
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.3);
+}
+
+.sidebar-favorite-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.sidebar-favorite-code {
+  font-size: 11px;
+  color: #888;
+}
+
+.sidebar-favorites-empty {
+  text-align: center;
+  padding: 20px 10px;
+  color: #999;
+  font-size: 13px;
+}
+
+.sidebar-favorites-login {
+  text-align: center;
+  padding: 15px 10px;
+}
+
+.sidebar-favorites-login p {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 10px;
+}
+
+.sidebar-login-btn {
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.sidebar-login-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
 }
 
 .stock-tabs {
@@ -319,16 +455,24 @@ h1 {
   margin: 0;
 }
 
-/* 시세 기준 안내 (상단 고정) */
-.price-notice {
+/* 상단 헤더 (메시지 + 로그인) */
+.top-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
   position: sticky;
   top: 0;
   z-index: 100;
+}
+
+/* 시세 기준 안내 */
+.price-notice {
+  flex: 1;
   background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%);
   border: 1px solid #ffc107;
   border-radius: 10px;
   padding: 12px 20px;
-  margin-bottom: 20px;
   font-size: 14px;
   color: #856404;
   text-align: center;
@@ -728,11 +872,89 @@ h1 {
   border-color: #667eea;
 }
 
+.chart-period-selector {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.period-btn {
+  padding: 6px 16px;
+  border: 1px solid #ddd;
+  background: #f5f5f5;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.period-btn:hover {
+  background: #e8e8e8;
+  border-color: #ccc;
+}
+
+.period-btn.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-color: transparent;
+}
+
 .chart-container {
   width: 100%;
   height: 400px;
   border-radius: 8px;
   overflow: hidden;
+}
+
+/* 차트 네비게이터 */
+.chart-navigator {
+  width: 100%;
+  height: 24px;
+  margin-top: 8px;
+  padding: 0 2px;
+}
+
+.navigator-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #f0f2f5;
+  border-radius: 4px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.navigator-thumb {
+  position: absolute;
+  height: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 4px;
+  cursor: grab;
+  min-width: 30px;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+
+.navigator-thumb:hover {
+  opacity: 1;
+}
+
+.navigator-thumb:active {
+  cursor: grabbing;
+}
+
+.navigator-thumb::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 2px;
 }
 
 .analysis-header {
@@ -939,5 +1161,683 @@ h1 {
 
   .content-tabs {
     overflow-x: auto;
+  }
+
+  /* 모바일 레이아웃 */
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .main-content {
+    padding: 15px;
+    padding-bottom: 80px; /* 하단 탭바 공간 */
+  }
+
+  .welcome-screen {
+    display: none !important;
+  }
+
+  .mobile-tab-content {
+    display: block !important;
+    min-height: calc(100vh - 150px);
+  }
+
+  .mobile-tab-bar {
+    display: flex !important;
+  }
+
+  .price-notice {
+    font-size: 12px;
+    padding: 10px 15px;
+  }
+
+  .picks-section {
+    padding: 20px;
+  }
+
+  .picks-title {
+    font-size: 24px;
+  }
+
+  .picks-container {
+    grid-template-columns: 1fr;
+  }
+
+  .pick-card {
+    padding: 16px;
+  }
+
+  .pick-name {
+    font-size: 18px;
+  }
+
+  .pick-price {
+    font-size: 18px;
+  }
+}
+
+/* 모바일 탭바 (768px 이하에서만 표시) */
+.mobile-tab-bar {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: white;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  padding: 8px 0;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+
+.mobile-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 8px;
+  cursor: pointer;
+  color: #999;
+  transition: color 0.2s;
+}
+
+.mobile-tab.active {
+  color: #667eea;
+}
+
+.mobile-tab-icon {
+  font-size: 24px;
+}
+
+.mobile-tab-label {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* 모바일 탭 컨텐츠 */
+.mobile-tab-content {
+  display: none;
+}
+
+.mobile-panel {
+  display: none;
+  animation: fadeIn 0.2s ease-in;
+  min-height: calc(100vh - 150px);
+}
+
+.mobile-panel.active {
+  display: block;
+}
+
+.mobile-panel .picks-section {
+  background: white;
+  margin: 0;
+}
+
+/* 모바일 검색 섹션 */
+.mobile-search-section {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.mobile-section-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #333;
+  margin-bottom: 20px;
+}
+
+.mobile-search-form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+#mobileStockInput {
+  flex: 1;
+  padding: 14px 16px;
+  border: 2px solid #e0e0e0;
+  border-radius: 12px;
+  font-size: 16px;
+  transition: border-color 0.3s;
+}
+
+#mobileStockInput:focus {
+  outline: none;
+  border-color: #667eea;
+}
+
+.mobile-search-btn {
+  padding: 14px 24px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mobile-search-hint {
+  font-size: 13px;
+  color: #888;
+}
+
+/* 모바일 급등 종목 */
+.mobile-hot-section {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.mobile-hot-stocks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mobile-hot-stock {
+  background: linear-gradient(135deg, #f8f9ff 0%, #fff 100%);
+  border: 2px solid #e8ecf4;
+  border-radius: 14px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.mobile-hot-stock:hover,
+.mobile-hot-stock:active {
+  border-color: #667eea;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(102, 126, 234, 0.15);
+}
+
+.mobile-hot-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.mobile-hot-rank {
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mobile-hot-info {
+  flex: 1;
+}
+
+.mobile-hot-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: #333;
+}
+
+.mobile-hot-code {
+  font-size: 12px;
+  color: #888;
+}
+
+.mobile-hot-rate {
+  font-size: 16px;
+  font-weight: 700;
+  color: #e74c3c;
+}
+
+.mobile-hot-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid #eee;
+}
+
+.mobile-hot-price {
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+}
+
+.mobile-hot-reason {
+  font-size: 12px;
+  color: #666;
+  flex: 1;
+  margin-left: 15px;
+  text-align: right;
+}
+
+/* 모바일 즐겨찾기 */
+.mobile-favorites-section {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.mobile-favorites-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.favorites-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: #999;
+}
+
+.favorites-empty p {
+  margin-bottom: 8px;
+}
+
+.favorites-hint {
+  font-size: 13px;
+  color: #bbb;
+}
+
+.auth-prompt-btn {
+  margin-top: 16px;
+  padding: 12px 24px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.auth-prompt-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+}
+
+.mobile-favorite-item {
+  background: linear-gradient(135deg, #fffbeb 0%, #fff 100%);
+  border: 2px solid #fcd34d;
+  border-radius: 14px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.3s;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mobile-favorite-item:hover,
+.mobile-favorite-item:active {
+  border-color: #f59e0b;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(245, 158, 11, 0.15);
+}
+
+.mobile-favorite-star {
+  font-size: 24px;
+  color: #f59e0b;
+}
+
+.mobile-favorite-info {
+  flex: 1;
+}
+
+.mobile-favorite-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: #333;
+}
+
+.mobile-favorite-code {
+  font-size: 12px;
+  color: #888;
+}
+
+.mobile-favorite-remove {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: #ccc;
+  cursor: pointer;
+  padding: 8px;
+}
+
+.mobile-favorite-remove:hover {
+  color: #e74c3c;
+}
+
+/* 즐겨찾기 버튼 */
+.stock-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.favorite-btn {
+  background: none;
+  border: none;
+  font-size: 28px;
+  color: #ddd;
+  cursor: pointer;
+  transition: all 0.3s;
+  padding: 5px;
+}
+
+.favorite-btn:hover {
+  transform: scale(1.2);
+}
+
+.favorite-btn.active {
+  color: #f59e0b;
+}
+
+/* PC에서는 모바일 탭 숨김 */
+@media (min-width: 769px) {
+  .mobile-tab-bar {
+    display: none !important;
+  }
+
+  .mobile-tab-content {
+    display: none !important;
+  }
+
+  .welcome-screen:not(.hidden) {
+    display: flex !important;
+  }
+}
+
+/* ========== 인증 모달 ========== */
+.auth-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-modal.hidden {
+  display: none;
+}
+
+.auth-modal-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.auth-modal-content {
+  position: relative;
+  background: white;
+  border-radius: 20px;
+  padding: 40px;
+  width: 100%;
+  max-width: 400px;
+  margin: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: modalSlideIn 0.3s ease;
+}
+
+@keyframes modalSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-modal-close {
+  position: absolute;
+  top: 15px;
+  right: 20px;
+  background: none;
+  border: none;
+  font-size: 28px;
+  color: #999;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.auth-modal-close:hover {
+  color: #333;
+}
+
+.auth-form h2 {
+  font-size: 26px;
+  font-weight: 700;
+  color: #333;
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.auth-form.hidden {
+  display: none;
+}
+
+.auth-input-group {
+  margin-bottom: 20px;
+}
+
+.auth-input-group label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 8px;
+}
+
+.auth-input-group input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 2px solid #e0e0e0;
+  border-radius: 12px;
+  font-size: 16px;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.auth-input-group input:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.auth-error {
+  background: #fee;
+  color: #c33;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  margin-bottom: 20px;
+  border-left: 4px solid #c33;
+}
+
+.auth-error.hidden {
+  display: none;
+}
+
+.auth-submit-btn {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.auth-submit-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+}
+
+.auth-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.auth-switch {
+  text-align: center;
+  margin-top: 24px;
+  font-size: 14px;
+  color: #666;
+}
+
+.auth-switch a {
+  color: #667eea;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+/* ========== 사용자 메뉴 ========== */
+.user-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.user-menu-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: white;
+  border: 2px solid #e0e0e0;
+  border-radius: 30px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.user-menu-btn:hover {
+  border-color: #667eea;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+}
+
+.user-menu-btn.logged-in {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-color: transparent;
+}
+
+#userMenuIcon {
+  font-size: 18px;
+}
+
+.user-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  min-width: 200px;
+  overflow: hidden;
+  animation: dropdownFadeIn 0.2s ease;
+}
+
+.user-dropdown.hidden {
+  display: none;
+}
+
+@keyframes dropdownFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.user-email {
+  padding: 16px;
+  font-size: 14px;
+  color: #666;
+  border-bottom: 1px solid #eee;
+  word-break: break-all;
+}
+
+.dropdown-item {
+  display: block;
+  width: 100%;
+  padding: 14px 16px;
+  background: none;
+  border: none;
+  text-align: left;
+  font-size: 14px;
+  color: #333;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.dropdown-item:hover {
+  background: #f5f5f5;
+}
+
+/* 모바일에서 사용자 메뉴 위치 조정 */
+@media (max-width: 768px) {
+  .top-header {
+    gap: 10px;
+  }
+
+  .price-notice {
+    font-size: 12px;
+    padding: 10px 12px;
+  }
+
+  .user-menu-btn {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  #userMenuIcon {
+    font-size: 16px;
+  }
+
+  .auth-modal-content {
+    padding: 30px 24px;
+  }
+
+  .auth-form h2 {
+    font-size: 22px;
   }
 }
