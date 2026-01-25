@@ -902,10 +902,11 @@ h1 {
 }
 
 .chart-container {
+  position: relative;
   width: 100%;
   height: 400px;
   border-radius: 8px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 /* 차트 네비게이터 */
@@ -1840,4 +1841,50 @@ h1 {
   .auth-form h2 {
     font-size: 22px;
   }
+}
+
+/* 차트 툴팁 */
+.chart-tooltip {
+  position: absolute;
+  display: none;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+  min-width: 170px;
+  pointer-events: none;
+}
+
+.chart-tooltip .tooltip-date {
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #eee;
+}
+
+.chart-tooltip .tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+
+.chart-tooltip .tooltip-label {
+  color: #666;
+}
+
+.chart-tooltip .tooltip-value {
+  font-weight: 500;
+  color: #333;
+}
+
+.chart-tooltip .tooltip-value.positive {
+  color: #ff0000;
+}
+
+.chart-tooltip .tooltip-value.negative {
+  color: #0000ff;
 }
