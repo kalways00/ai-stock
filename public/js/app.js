@@ -1,4 +1,5 @@
 // ========== 메인 애플리케이션 ==========
+console.log('app.js loaded!', new Date().toISOString());
 
 // 전역 변수
 let currentStocks = [];
@@ -115,6 +116,13 @@ async function searchStock(query) {
 // 주식 상세 정보 표시
 async function displayStockInfo(stockData) {
   activeStock = stockData;
+
+  // 모바일: mobile-tab-content 전체 숨기기
+  const mobileTabContent = document.querySelector('.mobile-tab-content');
+  if (mobileTabContent) {
+    mobileTabContent.style.setProperty('display', 'none', 'important');
+  }
+  console.log('displayStockInfo called, mobileTabContent hidden');
 
   loadCachedAnalysis(stockData.code);
 
@@ -237,6 +245,12 @@ function hideStockInfo() {
   activeStock = null;
   stockTabs.innerHTML = '';
   destroyChart();
+
+  // 모바일: mobile-tab-content 다시 표시
+  const mobileTabContent = document.querySelector('.mobile-tab-content');
+  if (mobileTabContent) {
+    mobileTabContent.style.display = '';
+  }
 }
 
 // ========== AI 분석 ==========
@@ -517,6 +531,20 @@ function initMobileTabs() {
     tab.addEventListener('click', () => {
       const targetTab = tab.dataset.tab;
 
+      // 상세화면이 보이면 숨기고 mobile-tab-content 다시 표시
+      if (!stockInfo.classList.contains('hidden')) {
+        stockInfo.classList.add('hidden');
+        currentStocks = [];
+        activeStock = null;
+        stockTabs.innerHTML = '';
+        destroyChart();
+      }
+
+      const mobileTabContent = document.querySelector('.mobile-tab-content');
+      if (mobileTabContent) {
+        mobileTabContent.style.display = '';
+      }
+
       mobileTabs.forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
 
@@ -631,7 +659,9 @@ function displayMobileHotStocks(stocks, container) {
 }
 
 async function loadMobilePicks() {
+  console.log('loadMobilePicks called');
   const container = document.getElementById('mobilePicksContainer');
+  console.log('mobilePicksContainer:', container);
 
   try {
     const response = await fetch('/api/picks');
@@ -641,6 +671,7 @@ async function loadMobilePicks() {
     }
 
     const data = await response.json();
+    console.log('Mobile picks data:', data);
 
     if (data.stocks && data.stocks.length > 0) {
       displayMobilePicks(data.stocks, container);
@@ -687,11 +718,13 @@ function displayMobilePicks(stocks, container) {
 
   container.querySelectorAll('.pick-card').forEach(el => {
     el.addEventListener('click', () => {
+      console.log('pick-card clicked:', el.dataset.stockName);
       const stockName = el.dataset.stockName;
       stockInput.value = stockName;
       handleSearch({ preventDefault: () => {} });
     });
   });
+  console.log('Mobile picks event handlers attached:', container.querySelectorAll('.pick-card').length);
 }
 
 function initMobile() {

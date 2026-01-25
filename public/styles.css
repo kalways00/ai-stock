@@ -4,6 +4,14 @@
   box-sizing: border-box;
 }
 
+.hidden {
+  display: none !important;
+}
+
+[hidden] {
+  display: none !important;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Malgun Gothic', sans-serif;
   background: #f5f7fa;
@@ -1145,6 +1153,8 @@ h1 {
 
   .stock-info {
     padding: 20px;
+    padding-bottom: 30px;
+    margin-bottom: 70px;
   }
 
   .price {
@@ -1185,6 +1195,11 @@ h1 {
   .mobile-tab-content {
     display: block !important;
     min-height: calc(100vh - 150px);
+  }
+
+  .mobile-tab-content.hidden,
+  .mobile-tab-content[hidden] {
+    display: none !important;
   }
 
   .mobile-tab-bar {
