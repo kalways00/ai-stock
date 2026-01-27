@@ -2,7 +2,7 @@
 
 import { Hono } from "hono";
 import type { Env, PicksData } from "../types";
-import { generateToken, verifyToken, validTokens } from "../helpers";
+import { createAdminSession, verifyAdminToken } from "../helpers";
 
 const admin = new Hono<{ Bindings: Env }>();
 
@@ -16,8 +16,7 @@ admin.post("/login", async (c) => {
       return c.json({ error: "비밀번호가 올바르지 않습니다" }, 401);
     }
 
-    const token = generateToken();
-    validTokens.add(token);
+    const token = await createAdminSession(c.env.PICKS_KV);
 
     return c.json({ token });
   } catch (error) {
@@ -31,7 +30,7 @@ admin.get("/picks", async (c) => {
   const authHeader = c.req.header("Authorization");
   const token = authHeader?.replace("Bearer ", "");
 
-  if (!token || !verifyToken(token)) {
+  if (!token || !(await verifyAdminToken(c.env.PICKS_KV, token))) {
     return c.json({ error: "인증이 필요합니다" }, 401);
   }
 
@@ -68,7 +67,7 @@ admin.put("/picks/description", async (c) => {
   const authHeader = c.req.header("Authorization");
   const token = authHeader?.replace("Bearer ", "");
 
-  if (!token || !verifyToken(token)) {
+  if (!token || !(await verifyAdminToken(c.env.PICKS_KV, token))) {
     return c.json({ error: "인증이 필요합니다" }, 401);
   }
 
@@ -108,7 +107,7 @@ admin.post("/picks", async (c) => {
   const authHeader = c.req.header("Authorization");
   const token = authHeader?.replace("Bearer ", "");
 
-  if (!token || !verifyToken(token)) {
+  if (!token || !(await verifyAdminToken(c.env.PICKS_KV, token))) {
     return c.json({ error: "인증이 필요합니다" }, 401);
   }
 
@@ -137,7 +136,7 @@ admin.post("/picks", async (c) => {
       return c.json({ error: "이미 추가된 종목입니다" }, 400);
     }
 
-    picksData.stocks.push({ name, code, reason, addedAt: new Date().toISOString() });
+    picksData.stocks.unshift({ name, code, reason, addedAt: new Date().toISOString() });
     await c.env.PICKS_KV?.put("picks", JSON.stringify(picksData));
 
     return c.json({ success: true, stocks: picksData.stocks });
@@ -152,7 +151,7 @@ admin.put("/picks/:index", async (c) => {
   const authHeader = c.req.header("Authorization");
   const token = authHeader?.replace("Bearer ", "");
 
-  if (!token || !verifyToken(token)) {
+  if (!token || !(await verifyAdminToken(c.env.PICKS_KV, token))) {
     return c.json({ error: "인증이 필요합니다" }, 401);
   }
 
@@ -197,7 +196,7 @@ admin.delete("/picks/:index", async (c) => {
   const authHeader = c.req.header("Authorization");
   const token = authHeader?.replace("Bearer ", "");
 
-  if (!token || !verifyToken(token)) {
+  if (!token || !(await verifyAdminToken(c.env.PICKS_KV, token))) {
     return c.json({ error: "인증이 필요합니다" }, 401);
   }
 
@@ -237,7 +236,7 @@ admin.post("/picks/reorder", async (c) => {
   const authHeader = c.req.header("Authorization");
   const token = authHeader?.replace("Bearer ", "");
 
-  if (!token || !verifyToken(token)) {
+  if (!token || !(await verifyAdminToken(c.env.PICKS_KV, token))) {
     return c.json({ error: "인증이 필요합니다" }, 401);
   }
 

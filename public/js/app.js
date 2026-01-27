@@ -795,5 +795,10 @@ initAuth();
 // 사이드바 탭 초기화
 initSidebarTabs();
 
+// 타이틀 클릭 시 메인화면 이동
+document.getElementById('appTitle')?.addEventListener('click', () => {
+  hideStockInfo();
+});
+
 // 차트 기간 버튼 초기화
 initPeriodButtons();

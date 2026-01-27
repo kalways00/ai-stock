@@ -6,17 +6,30 @@ import type { SessionData } from "./types";
 export const DATA_GO_KR_BASE_URL =
   "https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo";
 
-// 관리자 토큰 저장소
-export const validTokens = new Set<string>();
-
 // ========== 토큰/세션 관리 ==========
 
 export function generateToken(): string {
   return Math.random().toString(36).substring(2) + Date.now().toString(36);
 }
 
-export function verifyToken(token: string): boolean {
-  return validTokens.has(token);
+export async function createAdminSession(kv: KVNamespace): Promise<string> {
+  const token = generateToken() + generateToken();
+  const expires = Date.now() + 60 * 60 * 1000; // 1시간
+  await kv.put(`admin_session:${token}`, JSON.stringify({ expires }), {
+    expirationTtl: 3600,
+  });
+  return token;
+}
+
+export async function verifyAdminToken(kv: KVNamespace, token: string): Promise<boolean> {
+  if (!token) return false;
+  const data = await kv.get(`admin_session:${token}`, "json") as { expires: number } | null;
+  if (!data) return false;
+  if (Date.now() > data.expires) {
+    await kv.delete(`admin_session:${token}`);
+    return false;
+  }
+  return true;
 }
 
 export async function hashPassword(password: string): Promise<string> {
