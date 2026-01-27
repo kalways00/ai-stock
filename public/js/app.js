@@ -761,7 +761,26 @@ function initSidebarTabs() {
   });
 }
 
+// ========== 방문자수 ==========
+
+async function loadVisitorCount() {
+  try {
+    const response = await fetch('/api/visitors');
+    if (!response.ok) return;
+    const data = await response.json();
+    const el = document.getElementById('visitorCount');
+    if (el && data.total) {
+      el.textContent = `| 👥 방문자 ${data.total.toLocaleString()}명`;
+    }
+  } catch (err) {
+    console.error('Failed to load visitor count:', err);
+  }
+}
+
 // ========== 초기화 ==========
+
+// 방문자수 로드
+loadVisitorCount();
 
 // 추천 종목 및 관심 종목 로드
 loadRecommendedStocks();
