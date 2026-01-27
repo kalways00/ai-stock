@@ -137,7 +137,7 @@ admin.post("/picks", async (c) => {
       return c.json({ error: "이미 추가된 종목입니다" }, 400);
     }
 
-    picksData.stocks.push({ name, code, reason });
+    picksData.stocks.push({ name, code, reason, addedAt: new Date().toISOString() });
     await c.env.PICKS_KV?.put("picks", JSON.stringify(picksData));
 
     return c.json({ success: true, stocks: picksData.stocks });

@@ -602,6 +602,12 @@ h1 {
   border-left: 3px solid #667eea;
 }
 
+.pick-date {
+  font-size: 12px;
+  color: #999;
+  margin-bottom: 12px;
+}
+
 .pick-price-info {
   display: flex;
   justify-content: space-between;

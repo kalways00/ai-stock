@@ -501,6 +501,7 @@ function displayPicks(stocks, containerEl) {
           <div class="pick-code">${stock.code}</div>
         </div>
         <div class="pick-reason">${stock.reason}</div>
+        ${stock.addedAt ? `<div class="pick-date">등록: ${new Date(stock.addedAt).toLocaleDateString('ko-KR')}</div>` : ''}
         <div class="pick-price-info">
           <div class="pick-price">${formatPrice(stock.currentPrice)}</div>
           <div class="pick-change ${changeClass}">
@@ -705,6 +706,7 @@ function displayMobilePicks(stocks, container) {
           <div class="pick-code">${stock.code}</div>
         </div>
         <div class="pick-reason">${stock.reason}</div>
+        ${stock.addedAt ? `<div class="pick-date">등록: ${new Date(stock.addedAt).toLocaleDateString('ko-KR')}</div>` : ''}
         <div class="pick-price-info">
           <div class="pick-price">${formatPrice(stock.currentPrice)}</div>
           <div class="pick-change ${changeClass}">

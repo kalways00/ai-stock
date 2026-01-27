@@ -328,6 +328,12 @@
         color: #666;
       }
 
+      .pick-info-date {
+        font-size: 12px;
+        color: #999;
+        margin-top: 4px;
+      }
+
       .pick-actions {
         display: flex;
         gap: 8px;
@@ -737,6 +743,7 @@
                 <span class="pick-info-code">${pick.code}</span>
               </div>
               <div class="pick-info-reason">${pick.reason}</div>
+              <div class="pick-info-date">${pick.addedAt ? '등록: ' + new Date(pick.addedAt).toLocaleDateString('ko-KR') : ''}</div>
             </div>
             <div class="pick-actions">
               <button class="pick-edit">수정</button>

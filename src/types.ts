@@ -47,6 +47,7 @@ export type PickStock = {
   name: string;
   code: string;
   reason: string;
+  addedAt?: string;
 };
 
 export type PicksData = {

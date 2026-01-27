@@ -274,6 +274,7 @@ stock.get("/picks", async (c) => {
           name: stock.name,
           code: item?.srtnCd || stock.code,
           reason: stock.reason,
+          addedAt: stock.addedAt || null,
           currentPrice: item ? parseFloat(item.clpr || 0) : 0,
           change: item ? parseFloat(item.vs || 0) : 0,
           changeRate: item ? parseFloat(item.fltRt || 0) : 0,
