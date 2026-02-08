@@ -765,12 +765,19 @@ function initSidebarTabs() {
 
 async function loadVisitorCount() {
   try {
-    const response = await fetch('/api/visitors');
+    const today = new Date().toISOString().slice(0, 10);
+    const lastVisit = localStorage.getItem('lastVisitDate');
+    const shouldCount = lastVisit !== today;
+    const endpoint = shouldCount ? '/api/visitors' : '/api/visitors?count=false';
+    const response = await fetch(endpoint);
     if (!response.ok) return;
     const data = await response.json();
     const el = document.getElementById('visitorCount');
     if (el && data.total) {
       el.textContent = `| 👥 방문자 ${data.total.toLocaleString()}명`;
+    }
+    if (shouldCount) {
+      localStorage.setItem('lastVisitDate', today);
     }
   } catch (err) {
     console.error('Failed to load visitor count:', err);

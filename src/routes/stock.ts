@@ -388,10 +388,21 @@ ${stockList}
 // 방문자수
 stock.get("/visitors", async (c) => {
   try {
+    const shouldCount = c.req.query("count") !== "false";
     const current = parseInt((await c.env.PICKS_KV?.get("visitors_total")) || "0");
-    const updated = current + 1;
-    await c.env.PICKS_KV?.put("visitors_total", String(updated));
-    return c.json({ total: updated });
+    const today = new Date().toISOString().slice(0, 10);
+    const todayKey = `visitors_daily:${today}`;
+    const todayCount = parseInt((await c.env.PICKS_KV?.get(todayKey)) || "0");
+
+    if (shouldCount) {
+      const updated = current + 1;
+      const updatedToday = todayCount + 1;
+      await c.env.PICKS_KV?.put("visitors_total", String(updated));
+      await c.env.PICKS_KV?.put(todayKey, String(updatedToday), { expirationTtl: 86400 * 30 });
+      return c.json({ total: updated, today: updatedToday });
+    }
+
+    return c.json({ total: current, today: todayCount });
   } catch (error) {
     console.error("Visitor Count Error:", error);
     return c.json({ error: "방문자수 조회 중 오류가 발생했습니다" }, 500);

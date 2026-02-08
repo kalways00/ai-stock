@@ -278,4 +278,35 @@ admin.post("/picks/reorder", async (c) => {
   }
 });
 
+// 방문자 통계 조회
+admin.get("/visitors", async (c) => {
+  const authHeader = c.req.header("Authorization");
+  const token = authHeader?.replace("Bearer ", "");
+
+  if (!token || !(await verifyAdminToken(c.env.PICKS_KV, token))) {
+    return c.json({ error: "인증이 필요합니다" }, 401);
+  }
+
+  try {
+    const total = parseInt((await c.env.PICKS_KV?.get("visitors_total")) || "0");
+    const today = new Date().toISOString().slice(0, 10);
+    const todayCount = parseInt((await c.env.PICKS_KV?.get(`visitors_daily:${today}`)) || "0");
+
+    // 최근 7일 데이터
+    const dailyStats = [];
+    for (let i = 0; i < 7; i++) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      const dateStr = date.toISOString().slice(0, 10);
+      const count = parseInt((await c.env.PICKS_KV?.get(`visitors_daily:${dateStr}`)) || "0");
+      dailyStats.push({ date: dateStr, count });
+    }
+
+    return c.json({ total, today: todayCount, dailyStats });
+  } catch (error) {
+    console.error("Admin Visitors Error:", error);
+    return c.json({ error: "방문자 통계 조회 중 오류가 발생했습니다" }, 500);
+  }
+});
+
 export default admin;
